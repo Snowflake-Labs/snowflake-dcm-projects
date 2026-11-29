@@ -83,7 +83,7 @@ With OIDC, GitHub's identity tokens authenticate directly with Snowflake. No pas
 
 To use OIDC:
 
-1. Create a Snowflake service user and configure a security integration that trusts GitHub's OIDC provider
+1. Create a Snowflake service user with a workload identity (`WORKLOAD_IDENTITY = (TYPE = OIDC ...)`) that trusts GitHub's OIDC issuer and names your repository and GitHub environment as the subject
 2. Grant your workflow `id-token: write` permission (already set in the sample workflows)
 3. Set `SNOWFLAKE_USER` in the workflow `env` block (step 3 above)
 
@@ -132,7 +132,7 @@ Go to **Settings > Actions > General > Workflow permissions** and ensure:
 
 ### 6. Configure Path Filters (if needed)
 
-Workflows 2 and 3 filter on file changes under `sample-projects/**`. Update the `paths` filter in each workflow file to match your project structure:
+Workflows 2 and 3 run only when files under the sample project `sample-projects/dcm-full-demo-project/**`, or the workflow file itself, change. Update the `paths` filter in each workflow file to match your project structure:
 
 ```yaml
 on:
@@ -140,6 +140,7 @@ on:
     branches: ["main"]
     paths:
       - 'your/project/path/**'   # Change this to match your DCM project location
+      - '.github/workflows/DCM_3_Deploy_to_Prod.yml'
 ```
 
 ## Environment Variable Flow
@@ -172,7 +173,11 @@ To deploy to only one environment, use Workflow 3 as a starting point (it target
 
 ### Post-hook scripts
 
-Workflow 3 executes SQL files from a `post-scripts-path` directory after each deployment using Jinja templating. Manifest templating variables are passed automatically. If you don't use post-scripts, those steps will simply report "No .sql files found."
+Workflow 3 executes the `.sql` files in the `post-scripts-path` directory (relative to `DCM_PROJECT_PATH`) in alphabetical order after each deployment, using Jinja templating. Manifest templating variables are passed automatically. **The directory must exist:** a missing directory fails the deploy step, and an empty one reports "No .sql files found." If you don't use post-scripts, remove the `post-scripts-path` line from Workflow 3.
+
+### Concurrent runs
+
+Workflow 3 deploys to `PROD` **one run at a time**. A running deploy is never cancelled, and a newer merge replaces a run that is still waiting for its turn. Workflow 2 cancels the plan of a pull request's previous commit when a new commit is pushed. Both use the GitHub Actions `concurrency` setting; the group names are in the workflow files.
 
 ### Data drop detection
 

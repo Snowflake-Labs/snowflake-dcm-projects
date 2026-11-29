@@ -5,7 +5,8 @@ on:
     types: [opened, synchronize, reopened]
     branches: ["main"]
     paths:
-      - 'sample-projects/**'
+      - 'sample-projects/dcm-full-demo-project/**'
+      - '.github/workflows/DCM_2_Test_PR_to_main.yml'
 
   workflow_dispatch:
 
@@ -13,6 +14,11 @@ permissions:
   id-token: write
   contents: read
   pull-requests: write
+
+# A new push to the pull request cancels the plan of the previous commit.
+concurrency:
+  group: dcm-plan-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 env:
   DCM_PROJECT_PATH: sample-projects/dcm-full-demo-project/
@@ -25,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          persist-credentials: true
+          persist-credentials: false
 
       - uses: snowflakedb/snowflake-actions/dcm/plan@v3
         id: plan

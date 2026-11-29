@@ -4,7 +4,8 @@ on:
   push:
     branches: ["main"]
     paths:
-      - 'sample-projects/**'
+      - 'sample-projects/dcm-full-demo-project/**'
+      - '.github/workflows/DCM_3_Deploy_to_Prod.yml'
 
   workflow_dispatch:
 
@@ -21,10 +22,16 @@ jobs:
   PROD:
     runs-on: ubuntu-latest
     environment: PROD
+    # One deploy to PROD at a time. A running deploy is never cancelled; a newer
+    # merge replaces a run that is still waiting, since it contains the same
+    # changes.
+    concurrency:
+      group: dcm-deploy-PROD
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
         with:
-          persist-credentials: true
+          persist-credentials: false
 
       - uses: snowflakedb/snowflake-actions/dcm/plan@v3
         id: plan
@@ -41,5 +48,8 @@ jobs:
           project-path: ${{ env.DCM_PROJECT_PATH }}
           snowflake-user: ${{ env.SNOWFLAKE_USER }}
           allow-drops: "false"
+          # Runs the .sql files in this folder (relative to DCM_PROJECT_PATH)
+          # after the deploy. The folder must exist, so remove this line if the
+          # project has no post-scripts.
           post-scripts-path: "SQL_post_scripts"
           comment-on-pr: "true"
