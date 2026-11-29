@@ -29,9 +29,9 @@ The existing analytics example calls `SNOWFLAKE.CORTEX.AI_COMPLETE`; model avail
 From this project directory, using a configured connection:
 
 ```bash
-snow dcm plan -c MY_CONNECTION --target DCM_DEV --save-output
+snow dcm plan -c MY_CONNECTION --target DEV --save-output
 # After a deployment baseline exists:
-snow dcm plan -c MY_CONNECTION --target DCM_DEV --delta --save-output
+snow dcm plan -c MY_CONNECTION --target DEV --delta --save-output
 ```
 
 `plan` is the required validation step before deployment. CLI output is saved relative to the command's working directory. PLAN validates object operations but does not execute handlers or test the app and notebook.

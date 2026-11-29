@@ -33,20 +33,20 @@ manifest_version: 2
 type: DCM_PROJECT
 
 targets:
-  DCM_DEV:
+  DEV:
     account_identifier: YOUR_DEV_ACCOUNT     # e.g. MYORG-DEV_ACCOUNT
     project_name: MY_DB.MY_SCHEMA.MY_PROJECT_DEV
     project_owner: MY_DEV_DEPLOYER_ROLE
-    templating_config: DEV
+    templating_config: DEV_CONFIG
 
-  DCM_PROD_US:
+  PROD:
     account_identifier: YOUR_PROD_ACCOUNT    # e.g. MYORG-PROD_ACCOUNT
     project_name: MY_DB.MY_SCHEMA.MY_PROJECT_PROD
     project_owner: MY_PROD_DEPLOYER_ROLE
-    templating_config: PROD
+    templating_config: PROD_CONFIG
 ```
 
-The target names (`DCM_DEV`, `DCM_PROD_US`) must exactly match the GitHub environment names you create in the next step.
+The target names (`DEV`, `PROD`) must exactly match the GitHub environment names you create in the next step.
 
 ### 2. Create GitHub Environments
 
@@ -56,10 +56,10 @@ For the default configuration, create:
 
 | Environment | Maps to manifest target |
 |------------|------------------------|
-| `DCM_DEV` | `targets.DCM_DEV` |
-| `DCM_PROD_US` | `targets.DCM_PROD_US` |
+| `DEV` | `targets.DEV` |
+| `PROD` | `targets.PROD` |
 
-> **Tip:** You can add environment protection rules (e.g. required reviewers) on `DCM_PROD_US` to gate production deployments with manual approval.
+> **Tip:** You can add environment protection rules (e.g. required reviewers) on `PROD` to gate production deployments with manual approval.
 
 ### 3. Set Workflow Variables
 
@@ -162,7 +162,7 @@ The actions use a consistent pattern to authenticate with Snowflake. Understandi
 If your manifest uses different target names (e.g. `STAGING`, `PRODUCTION`), you need to:
 
 1. Create GitHub environments with matching names
-2. Update the hardcoded target references in Workflows 2 and 3 (search for `DCM_PROD_US`)
+2. Update the hardcoded target references in Workflows 2 and 3 (the `environment:` and `target:` values, currently `PROD`)
 
 Workflow 1 is fully dynamic — it reads all targets from the manifest automatically.
 
