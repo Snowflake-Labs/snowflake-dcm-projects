@@ -42,7 +42,7 @@ No deployment is performed by the validation commands above. The `ORDERS_PIPELIN
 
 The network policy is unassigned and allows all IPv4 addresses. It is a syntax demonstration, with no protection effect until assigned. The authentication policy is also unassigned. The `CITY_ROW_FILTER` row access policy is attached to `RAW.CUSTOMER` and limits rows to the cities of the `DCM_DEMO_1_SALES_NA` and `DCM_DEMO_1_SALES_EU` roles, while the project admin role sees all rows. The `SP_UPSERT_FROM_INCOMING` procedure is owned by the lower-privileged `PIPELINE_RUNNER` role, and the `SEMANTIC_READER` database role grants access to the semantic view only. The share in `serve.sql` grants two `RAW` tables and the secure new-versus-returning customers view, and has no consumer accounts; consumers are added outside DCM with `ALTER SHARE ... ADD ACCOUNTS`.
 
-The existing `SQL_post_scripts/insert_sample_data.sql` is an optional manual companion template. DCM does not execute or render it. Its `{{env_suffix}}` placeholder needs replacement with the chosen literal suffix before manual execution. The ingestion root task also supplies sample data; neither path is run by PLAN.
+The ingestion root task `INSERT_SAMPLE_DATA` supplies sample data; PLAN does not run it.
 
 `sources/tests/0_smoke_test.sql` is a minimal DCM test that runs a single query on a branch.
 

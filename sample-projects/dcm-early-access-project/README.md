@@ -64,7 +64,7 @@ Masking attachments, tag propagation, and the row access policy come from the pu
 
 PLAN does not compile or execute dbt models. Deployment compiles the dbt project. The suspended `DBT_RUN` and `DBT_TEST` tasks execute the project later. The separate Task Graph Objects each have exactly one root and default their members to suspended.
 
-Both seed-data paths include every truck, customer, and menu ID referenced by the supplied orders, and every supplied order has order details, so the analytics joins return all seeded orders. This also covers the optional lowercase-city examples. The additional menu names and prices are synthetic demo values. The dbt source relationship test remains enabled to catch unmatched IDs in externally loaded data. For an existing deployment, deploy the updated task definition and run `INSERT_SAMPLE_DATA` to add missing menu entries before rerunning dbt tests; its MENU insert preserves existing IDs. The manual seed script is intended for a fresh load, not an idempotent repair.
+The `INSERT_SAMPLE_DATA` seed data includes every truck, customer, and menu ID referenced by the supplied orders, and every supplied order has order details, so the analytics joins return all seeded orders. This also covers the optional lowercase-city examples. The additional menu names and prices are synthetic demo values. The dbt source relationship test remains enabled to catch unmatched IDs in externally loaded data. For an existing deployment, deploy the updated task definition and run `INSERT_SAMPLE_DATA` to add missing menu entries before rerunning dbt tests; its MENU insert preserves existing IDs.
 
 ## **Validation does not deploy or run scheduled work**
 
@@ -72,7 +72,7 @@ The `MY_PIPELINE` task graph in `task_graph.sql` runs `INSERT_SAMPLE_DATA` hourl
 
 The network/authentication policies remain unassigned, and the share has no consumer accounts. The network policy allows all IPv4 traffic if assigned. The external stage and manual pipe are syntax examples without a guaranteed input dataset.
 
-`SQL_post_scripts/insert_sample_data.sql` is a manual companion template, outside DCM rendering. Its suffix placeholder requires literal replacement before use. The ingestion task provides a second sample-data path; neither runs during validation. `sample_data/polluted_sample_data.sql` inserts customers with lowercase city names to trigger the data quality expectations; deployment uploads it to the `RAW.SAMPLE_DATA_SCRIPTS` stage, from which it can be run manually.
+The `INSERT_SAMPLE_DATA` task supplies the sample data and does not run during validation. `sample_data/polluted_sample_data.sql` inserts customers with lowercase city names to trigger the data quality expectations; deployment uploads it to the `RAW.SAMPLE_DATA_SCRIPTS` stage, from which it can be run manually.
 
 The Streamlit app uses its deployed database context and pre-installed packages. The Code Bundle notebook demonstrates packaged execution without database access. Assets receive no DCM templating. PLAN cannot establish handler or application runtime correctness.
 

@@ -18,7 +18,7 @@ Each workflow is composed from the reusable actions in [`snowflakedb/snowflake-a
 |---|---------|---------|----------|
 | 1 | **Test Connections** | Manual | Validates connectivity and role configuration for all manifest targets |
 | 2 | **Test PR to main** | PR to `main` | Runs `snow dcm plan` against PROD and optionally posts results as a PR comment |
-| 3 | **Deploy to PROD** | Push to `main` | Plan and deploy to PROD with optional drop detection and post-scripts |
+| 3 | **Deploy to PROD** | Push to `main` | Plan and deploy to PROD with drop detection |
 
 **Typical flow:** Run **Workflow 1** once to validate your setup. Then use the PR-based flow: open a PR (triggers **Workflow 2** for plan preview), merge to main (triggers **Workflow 3** for deployment).
 
@@ -132,7 +132,7 @@ Go to **Settings > Actions > General > Workflow permissions** and ensure:
 
 ### 6. Configure Path Filters (if needed)
 
-Workflows 2 and 3 run only when files under the sample project `sample-projects/dcm-full-demo-project/**`, or the workflow file itself, change. Update the `paths` filter in each workflow file to match your project structure:
+Workflows 2 and 3 run only when files under the sample project `sample-projects/dcm-full-demo-project/**` change. Update the `paths` filter in each workflow file to match your project structure:
 
 ```yaml
 on:
@@ -140,7 +140,6 @@ on:
     branches: ["main"]
     paths:
       - 'your/project/path/**'   # Change this to match your DCM project location
-      - '.github/workflows/DCM_3_Deploy_to_Prod.yml'
 ```
 
 ## Environment Variable Flow
@@ -170,10 +169,6 @@ Workflow 1 is fully dynamic — it reads all targets from the manifest automatic
 ### Single-target deployment
 
 To deploy to only one environment, use Workflow 3 as a starting point (it targets PROD only). Adjust the target name and environment as needed.
-
-### Post-hook scripts
-
-Workflow 3 executes the `.sql` files in the `post-scripts-path` directory (relative to `DCM_PROJECT_PATH`) in alphabetical order after each deployment, using Jinja templating. Manifest templating variables are passed automatically. **The directory must exist:** a missing directory fails the deploy step, and an empty one reports "No .sql files found." If you don't use post-scripts, remove the `post-scripts-path` line from Workflow 3.
 
 ### Concurrent runs
 

@@ -6,7 +6,6 @@ on:
     branches: ["main"]
     paths:
       - 'sample-projects/dcm-full-demo-project/**'
-      - '.github/workflows/DCM_2_Test_PR_to_main.yml'
 
   workflow_dispatch:
 
