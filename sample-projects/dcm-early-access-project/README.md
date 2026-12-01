@@ -39,9 +39,9 @@ From this directory, after configuring targets:
 
 ```bash
 export BUILD_NUMBER=<build-number> DEMO_API_KEY=<api-key> DEMO_PASSWORD=<password>
-snow dcm plan -c MY_CONNECTION --target DCM_DEV --save-output
+snow dcm plan -c MY_CONNECTION --target DEV --save-output
 # With a deployment baseline:
-snow dcm plan -c MY_CONNECTION --target DCM_DEV --delta --save-output
+snow dcm plan -c MY_CONNECTION --target DEV --delta --save-output
 ```
 
 The sample demonstrates generic-string and password secrets only. OAuth2 and cloud-provider-token variants are omitted because they require separately configured integrations.
