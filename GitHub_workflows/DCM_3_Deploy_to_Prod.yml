@@ -4,7 +4,7 @@ on:
   push:
     branches: ["main"]
     paths:
-      - 'sample-projects/**'
+      - 'sample-projects/dcm-full-demo-project/**'
 
   workflow_dispatch:
 
@@ -20,16 +20,22 @@ env:
 jobs:
   PROD:
     runs-on: ubuntu-latest
-    environment: DCM_PROD_US
+    environment: PROD
+    # One deploy to PROD at a time. A running deploy is never cancelled; a newer
+    # merge replaces a run that is still waiting, since it contains the same
+    # changes.
+    concurrency:
+      group: dcm-deploy-PROD
+      cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
-          persist-credentials: true
+          persist-credentials: false
 
       - uses: snowflakedb/snowflake-actions/dcm/plan@v3
         id: plan
         with:
-          target: DCM_PROD_US
+          target: PROD
           project-path: ${{ env.DCM_PROJECT_PATH }}
           snowflake-user: ${{ env.SNOWFLAKE_USER }}
           comment-on-pr: "true"
@@ -37,9 +43,8 @@ jobs:
       - uses: snowflakedb/snowflake-actions/dcm/deploy@v3
         id: deploy
         with:
-          target: DCM_PROD_US
+          target: PROD
           project-path: ${{ env.DCM_PROJECT_PATH }}
           snowflake-user: ${{ env.SNOWFLAKE_USER }}
           allow-drops: "false"
-          post-scripts-path: "SQL_post_scripts"
           comment-on-pr: "true"
