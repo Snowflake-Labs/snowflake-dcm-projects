@@ -44,7 +44,6 @@ The network policy is unassigned and allows all IPv4 addresses. It is a syntax d
 
 The ingestion root task `INSERT_SAMPLE_DATA` supplies sample data; PLAN does not run it.
 
-
 ## **Masking attachments and tag propagation use project-managed objects**
 
 `sources/definitions/masking.sql` attaches masking policies to synthetic table, view, and dynamic-table columns, and conditional masking demonstrates `USING`. DCM applies masking attachments with `FORCE`, so deployment can replace a manually attached policy; removal detaches the managed policy without restoring an earlier one. `EMAIL_MASK` in `governance.sql` remains unattached because the sample tables have no email column. `PII_NAME_MASK` in `governance.sql` masks `RAW.CUSTOMER.LAST_NAME` for roles outside the project admin role.
