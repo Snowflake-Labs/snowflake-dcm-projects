@@ -21,7 +21,8 @@ select
     c.LAST_NAME,
     initcap(c.CITY) as CUSTOMER_CITY, 
     t.TRUCK_ID,
-    t.TRUCK_BRAND_NAME
+    t.TRUCK_BRAND_NAME,
+    round(((m.SALE_PRICE_USD - m.COST_OF_GOODS_USD) / m.SALE_PRICE_USD)*100, 2) as PROFIT_MARGIN_PCT
 from
     DCM_DEMO_1{{env_suffix}}.RAW.ORDER_HEADER oh
 join 
@@ -48,7 +49,7 @@ qualify row_number() over (
 
 define dynamic table DCM_DEMO_1{{env_suffix}}.ANALYTICS.MENU_ITEM_POPULARITY
 warehouse = DCM_DEMO_1_WH{{env_suffix}}
-target_lag = '1 day'
+target_lag = '1 hour'
 initialize = ON_SCHEDULE
 data_metric_schedule = TRIGGER_ON_CHANGES
 as
@@ -58,9 +59,7 @@ select
     count(distinct ORDER_ID) as NUMBER_OF_ORDERS,
     sum(QUANTITY) as TOTAL_QUANTITY_SOLD,
     sum(LINE_ITEM_REVENUE) as TOTAL_REVENUE,
-    SNOWFLAKE.CORTEX.AI_COMPLETE('llama3.3-70b',
-        'Write a single short, upbeat one-sentence menu description (max 20 words) for a food truck item that rhymes with the item name '|| MENU_ITEM_NAME ||'. Category: '|| ITEM_CATEGORY ||'.'
-        )::string AS MENU_ITEM_DESCRIPTION
+    DCM_DEMO_1{{env_suffix}}.ANALYTICS.GENERATE_MENU_DESCRIPTION(MENU_ITEM_NAME, ITEM_CATEGORY) as MENU_ITEM_DESCRIPTION
 from
     DCM_DEMO_1{{env_suffix}}.ANALYTICS.ENRICHED_ORDER_DETAILS
 group by
@@ -126,5 +125,17 @@ $$
 then 0
 else round(((REVENUE - COST) / REVENUE) * 100, 2)
     end
+$$
+;
+
+
+define ai function DCM_DEMO_1{{env_suffix}}.ANALYTICS.GENERATE_MENU_DESCRIPTION(MENU_ITEM_NAME varchar, ITEM_CATEGORY varchar)
+returns varchar
+comment = 'Generates a short, rhyming menu description for a food truck item'
+as
+$$
+    AI_COMPLETE('llama3.3-70b',
+         'Write a single short, upbeat one-sentence menu description (max 20 words) for a food truck item that rhymes with the item name '|| MENU_ITEM_NAME ||'. Category: '|| ITEM_CATEGORY ||'.'
+         )::varchar
 $$
 ;

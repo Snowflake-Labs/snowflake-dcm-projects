@@ -22,7 +22,7 @@ create role if not exists DCM_PROD_DEPLOYER;
 
 
 
--- DEV: DCM_DEV target
+-- DEV: DEV target
 grant usage on database DCM_DEMO to role DCM_DEVELOPER;
 grant 
     usage, 
@@ -40,7 +40,8 @@ grant
     create integration,
     create share,
     apply tag,
-    modify log level
+    modify log level,
+    modify trace level
 	    on account to role DCM_DEVELOPER;
 
 grant 
@@ -63,7 +64,7 @@ grant use AI FUNCTIONS on account to role DCM_DEVELOPER;
 
 
 
--- PROD: DCM_PROD_US target
+-- PROD: PROD target
 grant usage on database DCM_DEMO to role DCM_PROD_DEPLOYER;
 grant 
     usage, 
@@ -81,7 +82,8 @@ grant
     create integration,
     create share,
     apply tag,
-    modify log level
+    modify log level,
+    modify trace level
 	    on account to role DCM_PROD_DEPLOYER;
 
 grant 

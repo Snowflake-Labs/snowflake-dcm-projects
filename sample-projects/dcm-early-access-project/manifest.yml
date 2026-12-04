@@ -4,20 +4,20 @@ type: DCM_PROJECT
 
 #---------------------------------------------
 
-default_target: DCM_DEV
+default_target: DEV
 
 targets:
-  DCM_DEV:
+  DEV:
     account_identifier: MYORG-MY_DEV_ACCOUNT        # replace with your account names
     project_name: DCM_DEMO.PROJECTS.DCM_EARLY_ACCESS_DEV
     project_owner: DCM_DEVELOPER
-    templating_config: DEV
+    templating_config: DEV_CONFIG
     
-  DCM_PROD_US:
+  PROD:
     account_identifier: MYORG-MY_PROD_ACCOUNT        # replace with your account names
     project_name: DCM_DEMO.PROJECTS.DCM_EARLY_ACCESS_PROD
     project_owner: DCM_PROD_DEPLOYER
-    templating_config: PROD
+    templating_config: PROD_CONFIG
 
 
 #---------------------------------------------
@@ -29,6 +29,19 @@ assets:
     path: 'assets/notebook_job/**/*'
   python_job:
     path: 'assets/python_job/**/*'
+  menu_analyst:
+    path: 'agents/menu_analyst/**/*'
+  sample_data_scripts:
+    path: 'sample_data/**/*'
+
+#---------------------------------------------
+
+post_hooks:
+  always_run:
+    - insert_seed_data.sql
+    - call_iceberg_procedure.sql
+
+#---------------------------------------------
 
 templating:
   env_vars:
@@ -43,9 +56,8 @@ templating:
     include_secrets: true
     
   configurations:
-    DEV:
+    DEV_CONFIG:
       env_suffix: "_EA_DEV"
-      dbt_env: dev
       user_name: "INSERT_YOUR_USER"        #replace with your username 
       project_owner_role: "DCM_DEVELOPER" 
       teams: 
@@ -53,9 +65,8 @@ templating:
           data_retention_days: 1
           needs_sandbox_schema: true
       
-    PROD:
+    PROD_CONFIG:
       env_suffix: "_EA_PROD"
-      dbt_env: prod
       wh_size: "LARGE"
       project_owner_role: "DCM_PROD_DEPLOYER" 
       teams:
