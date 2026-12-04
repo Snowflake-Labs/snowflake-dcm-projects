@@ -25,8 +25,8 @@ define table DCM_DEMO_1{{env_suffix}}.RAW.ALL_REGIONS(
     REGION_ID number,
     COUNTRY varchar,
     CATEGORIES array,
-    ONLINE boolean,
-    SEQ_ID number default DCM_DEMO_1{{env_suffix}}.RAW.REGION_SEQ.NEXTVAL
+    ONLINE boolean
+    -- ,SEQ_ID number default DCM_DEMO_1{{env_suffix}}.RAW.REGION_SEQ.NEXTVAL --disabled until dcm test branches support sequence defaults
     )
 change_tracking = TRUE;
 

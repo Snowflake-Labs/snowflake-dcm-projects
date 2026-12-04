@@ -86,6 +86,18 @@ as
 ;
 
 
+-- loads menu and price list files into RAW.MENU, so the lineage runs from the stage
+-- through the pipe and the dynamic tables to the dashboard views and the semantic view
+define pipe DCM_DEMO_1{{env_suffix}}.RAW.MENU_PIPE
+	auto_ingest = false
+	comment = 'For demo purposes only. Loads menu price list files into RAW.MENU.'
+as
+	copy into DCM_DEMO_1{{env_suffix}}.RAW.MENU
+	from @DCM_DEMO_1{{env_suffix}}.RAW.PUBLIC_S3_BUCKET/dcm_sample_menu/
+	file_format = (format_name = 'DCM_DEMO_1{{env_suffix}}.RAW.DCM_DEMO_CSV')
+;
+
+
 define stream DCM_DEMO_1{{env_suffix}}.RAW.INCOMING_ORDERS_STREAM
 	on table DCM_DEMO_1{{env_suffix}}.RAW.DAILY_ORDERS_INCOMING
 ;

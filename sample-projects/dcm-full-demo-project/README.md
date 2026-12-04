@@ -14,7 +14,7 @@ Configuration required before validation:
 * `compute_pool`, identifying an accessible Streamlit compute pool.
 * `assets/notebook_job/code_bundle.yml`, whose compute pool/runtime values are uploaded literally and receive no DCM Jinja substitution.
 
-The low-inventory alert in `monitoring.sql` runs on the project-defined `DCM_DEMO_1_WH{{env_suffix}}` warehouse and ships `SUSPENDED`. It references the existing `dcm_demo_notification` email integration and a placeholder recipient, which need account-specific configuration before the alert is resumed. The public S3 stage and pipe demonstrate object definitions; the `dcm_sample_orders/` path does not promise an available dataset and no files are loaded during PLAN.
+The low-inventory alert in `monitoring.sql` runs on the project-defined `DCM_DEMO_1_WH{{env_suffix}}` warehouse and ships `SUSPENDED`. It references the existing `dcm_demo_notification` email integration and a placeholder recipient, which need account-specific configuration before the alert is resumed. The public S3 stage and the two manual pipes demonstrate object definitions; the `dcm_sample_orders/` and `dcm_sample_menu/` paths do not promise an available dataset and no files are loaded during PLAN. `MENU_PIPE` loads into `RAW.MENU`, which the dynamic tables read, so the lineage graph runs from the stage through the pipe, the dynamic tables, and the serving views to the semantic view.
 
 ## **Validation requires grant authority and account prerequisites**
 
@@ -24,7 +24,9 @@ The project owner needs privileges to create every included object type and to a
 
 Inherited grants and container-level `MANAGE GRANTS` require the account opt-in described in the [inherited-grants documentation](https://docs.snowflake.com/en/user-guide/inherited-grants-intro). The DCM definitions do not change account parameters or bootstrap administrator privileges; the separate manual setup script does.
 
-The existing analytics example calls `SNOWFLAKE.CORTEX.AI_COMPLETE`; model availability and Cortex execution access are runtime prerequisites. Python and Java handlers likewise need their supported runtimes/packages.
+`sources/definitions/integrations.sql` defines one API, one external access, and one storage integration. Integrations are account-level objects, so each name carries `{{env_suffix}}` to keep DEV and PROD apart, and the project owner needs `CREATE INTEGRATION`, which the setup SQL grants. No other object in this project references them. The storage integration's AWS role ARN and bucket are placeholders.
+
+The `GENERATE_MENU_DESCRIPTION` AI function in `analytics.sql` calls `AI_COMPLETE`; model availability and Cortex execution access are runtime prerequisites. Python and Java handlers likewise need their supported runtimes/packages.
 
 From this project directory, using a configured connection:
 
@@ -52,7 +54,7 @@ The `SENSITIVITY` tag in `governance.sql` declares `PROPAGATE`, so objects that 
 
 ## **Streams use project-managed sources**
 
-`sources/definitions/ingest.sql` includes the pipe and table, view, and directory streams on objects managed by this project. The sample omits streams on pre-existing external tables to avoid that setup dependency.
+`sources/definitions/ingest.sql` includes the pipes and table, view, and directory streams on objects managed by this project. The sample omits streams on pre-existing external tables to avoid that setup dependency.
 
 The Streamlit app uses the deployed database context and pre-installed packages, so it has no dependency file that would trigger a PyPI download or require an external access integration. The Code Bundle notebook demonstrates packaged execution and a runtime argument without reading or changing database data.
 

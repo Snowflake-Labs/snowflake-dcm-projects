@@ -70,7 +70,7 @@ The `INSERT_SAMPLE_DATA` seed data includes every truck, customer, and menu ID r
 
 The `MY_PIPELINE` task graph in `task_graph.sql` runs `INSERT_SAMPLE_DATA` hourly and then `INGEST_DAILY_ORDERS` when `NEW_ORDERS_STREAM` has data; it ships `SUSPENDED`. The alerts in `monitoring.sql` also ship `SUSPENDED`: the low-inventory email alert and four `OBSERV` alerts that log failed tasks, dynamic-table lag, expectation violations, and task duration outliers to the account event table. Every task and alert runs on the project warehouse, so no serverless compute is used. The expectation-violation alert reads `SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS`, which requires data quality monitoring access for the project owner. The notebook, dbt, and `ORDER_CHECKS` examples are suspended. Dynamic tables and DMFs use their declared refresh/monitoring schedules. The analytics baseline also requires Cortex access for its existing `AI_COMPLETE` call.
 
-The network/authentication policies remain unassigned, and the share has no consumer accounts. The network policy allows all IPv4 traffic if assigned. The external stage and manual pipe are syntax examples without a guaranteed input dataset.
+The network/authentication policies remain unassigned, and the share has no consumer accounts. The network policy allows all IPv4 traffic if assigned. The external stage and the two manual pipes are syntax examples without a guaranteed input dataset. `MENU_PIPE` loads into `RAW.MENU`, which the dynamic tables read, so the lineage graph runs from the stage through the pipe, the dynamic tables, and the serving views to the semantic view.
 
 The `INSERT_SAMPLE_DATA` task supplies the sample data and does not run during validation. `sample_data/polluted_sample_data.sql` inserts customers with lowercase city names to trigger the data quality expectations; deployment uploads it to the `RAW.SAMPLE_DATA_SCRIPTS` stage, from which it can be run manually.
 
@@ -80,7 +80,7 @@ The early-access CLI also offers `snow dcm dependencies` for a deployment depend
 
 ## **The app has three pages and two separate bundle examples**
 
-`sources/definitions/dashboard.sql` defines the Streamlit app. `sources/definitions/notebook.sql` defines both Code Bundles and their execution tasks. The serving views and semantic view are defined together in `sources/definitions/serve.sql`; the pipe and streams are in `sources/definitions/ingest.sql`.
+`sources/definitions/dashboard.sql` defines the Streamlit app. `sources/definitions/notebook.sql` defines both Code Bundles and their execution tasks. The serving views and semantic view are defined together in `sources/definitions/serve.sql`; the pipes and streams are in `sources/definitions/ingest.sql`.
 
 The Streamlit entrypoint uses `st.navigation` to register:
 
