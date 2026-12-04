@@ -27,7 +27,7 @@ define masking policy DCM_DEMO_1{{env_suffix}}.GOV.EMAIL_MASK
     as (VAL string) returns string ->
     case
         when is_role_in_session('DCM_DEMO_1_ADMIN{{env_suffix}}') then VAL
-        when current_role() in ('DCM_DEVELOPER') then regexp_replace(VAL, '.+\\@', '*****@')
+        when current_role() in ('{{project_owner_role}}') then regexp_replace(VAL, '.+\\@', '*****@')
         else '***MASKED***'
     end
     comment = 'Masks email addresses for non-privileged roles'
@@ -39,7 +39,7 @@ define masking policy DCM_DEMO_1{{env_suffix}}.GOV.PII_NAME_MASK
     as (VAL string) returns string ->
     case
         when is_role_in_session('DCM_DEMO_1_ADMIN{{env_suffix}}') then VAL
-        when current_role() in ('DCM_DEVELOPER') then left(VAL, 1) || '*****'
+        when current_role() in ('{{project_owner_role}}') then left(VAL, 1) || '*****'
         else '***MASKED***'
     end
     comment = 'Masks customer last names for non-privileged roles'
