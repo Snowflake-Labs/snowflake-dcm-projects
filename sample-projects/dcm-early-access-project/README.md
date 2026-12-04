@@ -1,6 +1,6 @@
 # Early-access DCM demo project
 
-This standalone project includes the public sample baseline plus API, external access, and storage integrations, dbt projects, Task Graph Objects, Cortex Agents, a Snowflake-managed Iceberg table, generic-string/password secrets, SQL post hooks, and DCM Test Branches test scripts from the [DCM early-access reference](https://docs.snowflake.com/en/LIMITEDACCESS/dcm-projects/dcm-projects-early-access). It intentionally omits variants requiring pre-existing external tables, external volumes, or authentication integrations. See the [repository overview](../../README.md#standalone-sample-projects) to compare the public and early-access samples.
+This standalone project includes the public sample baseline plus API, external access, and storage integrations, Task Graph Objects, Cortex Agents, a Snowflake-managed Iceberg table, generic-string/password secrets, SQL post hooks, and DCM Test Branches test scripts from the [DCM early-access reference](https://docs.snowflake.com/en/LIMITEDACCESS/dcm-projects/dcm-projects-early-access). It intentionally omits variants requiring pre-existing external tables, external volumes, or authentication integrations. See the [repository overview](../../README.md#standalone-sample-projects) to compare the public and early-access samples.
 
 ## **Early-access targets use separate names**
 
@@ -48,7 +48,7 @@ The sample demonstrates generic-string and password secrets only. OAuth2 and clo
 
 `include_secrets` defaults to `true`. For partial validation without runtime values, `-D "include_secrets=false"` omits `early_access_secrets.sql` statements. Such a run does not validate secrets or runtime environment value supply. This override is intended for validation of a new registration: deploying it against a project that already manages secrets would remove those definitions and plan their deletion.
 
-## **Integrations and dbt configuration have explicit boundaries**
+## **Integrations have explicit boundaries**
 
 `sources/definitions/early_access_integrations.sql` defines one API, one external access, and one storage integration. Integrations are account-level objects, so each name carries `{{env_suffix}}` to keep DEV and PROD apart, and the project owner needs `CREATE INTEGRATION`.
 
@@ -60,15 +60,13 @@ Masking attachments, tag propagation, and the row access policy come from the pu
 
 `sources/definitions/iceberg.sql` defines `LAKEHOUSE.DAILY_TRUCK_SALES`, an Iceberg table with Snowflake as catalog and `SNOWFLAKE_MANAGED` storage, so no external volume is needed. `sources/definitions/agents.sql` defines two Cortex Agents: `MENU_ANALYST_AGENT` loads its specification and profile from the `agents/menu_analyst/` asset, and `CITY_SALES_AGENT` inlines both and queries `ORDERS_SEMANTIC_VIEW` on the project warehouse.
 
-`sources/dbt/tasty_dbt/profiles.yml` is independent of DCM templating. Its DEV and PROD databases and warehouses match the manifest's shipped suffixes. Changes to those names or owner roles need matching profile changes. The dbt sources resolve from `target.database`. DCM-managed objects have no dependencies on dbt-produced models.
+The separate Task Graph Objects each have exactly one root and default their members to suspended.
 
-PLAN does not compile or execute dbt models. Deployment compiles the dbt project. The suspended `DBT_RUN` and `DBT_TEST` tasks execute the project later. The separate Task Graph Objects each have exactly one root and default their members to suspended.
-
-The `insert_seed_data.sql` post hook seeds every truck, customer, and menu ID referenced by the supplied orders, and every supplied order has order details, so the analytics joins return all seeded orders. This also covers the optional lowercase-city examples. The additional menu names and prices are synthetic demo values. The dbt source relationship test remains enabled to catch unmatched IDs in externally loaded data. Each merge in the post hook only inserts rows whose key does not exist yet, so it preserves existing IDs and runs safely after every deployment.
+The `insert_seed_data.sql` post hook seeds every truck, customer, and menu ID referenced by the supplied orders, and every supplied order has order details, so the analytics joins return all seeded orders. This also covers the optional lowercase-city examples. The additional menu names and prices are synthetic demo values. Each merge in the post hook only inserts rows whose key does not exist yet, so it preserves existing IDs and runs safely after every deployment.
 
 ## **Validation does not deploy or run scheduled work**
 
-The `MY_PIPELINE` task graph in `task_graph.sql` runs `INSERT_SAMPLE_DATA` hourly to simulate new orders and then `INGEST_DAILY_ORDERS` when `NEW_ORDERS_STREAM` has data; it ships `SUSPENDED`. The alerts in `monitoring.sql` also ship `SUSPENDED`: the low-inventory email alert and four `OBSERV` alerts that log failed tasks, dynamic-table lag, expectation violations, and task duration outliers to the account event table. Every task and alert runs on the project warehouse, so no serverless compute is used. The expectation-violation alert reads `SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS`, which requires data quality monitoring access for the project owner. The notebook, dbt, and `ORDER_CHECKS` examples are suspended. Dynamic tables and DMFs use their declared refresh/monitoring schedules. The analytics baseline also requires Cortex access for its existing `AI_COMPLETE` call.
+The `MY_PIPELINE` task graph in `task_graph.sql` runs `INSERT_SAMPLE_DATA` hourly to simulate new orders and then `INGEST_DAILY_ORDERS` when `NEW_ORDERS_STREAM` has data; it ships `SUSPENDED`. The alerts in `monitoring.sql` also ship `SUSPENDED`: the low-inventory email alert and four `OBSERV` alerts that log failed tasks, dynamic-table lag, expectation violations, and task duration outliers to the account event table. Every task and alert runs on the project warehouse, so no serverless compute is used. The expectation-violation alert reads `SNOWFLAKE.LOCAL.DATA_QUALITY_MONITORING_RESULTS`, which requires data quality monitoring access for the project owner. The notebook and `ORDER_CHECKS` examples are suspended. Dynamic tables and DMFs use their declared refresh/monitoring schedules. The analytics baseline also requires Cortex access for its existing `AI_COMPLETE` call.
 
 The network/authentication policies remain unassigned, and the share has no consumer accounts. The network policy allows all IPv4 traffic if assigned. The external stage and the two manual pipes are syntax examples without a guaranteed input dataset. `MENU_PIPE` loads into `RAW.MENU`, which the dynamic tables read, so the lineage graph runs from the stage through the pipe, the dynamic tables, and the serving views to the semantic view.
 

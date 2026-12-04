@@ -58,7 +58,6 @@ templating:
   configurations:
     DEV_CONFIG:
       env_suffix: "_EA_DEV"
-      dbt_env: dev
       user_name: "INSERT_YOUR_USER"        #replace with your username 
       project_owner_role: "DCM_DEVELOPER" 
       teams: 
@@ -68,7 +67,6 @@ templating:
       
     PROD_CONFIG:
       env_suffix: "_EA_PROD"
-      dbt_env: prod
       wh_size: "LARGE"
       project_owner_role: "DCM_PROD_DEPLOYER" 
       teams:
