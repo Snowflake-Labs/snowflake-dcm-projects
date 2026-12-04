@@ -5,7 +5,7 @@ on:
     types: [opened, synchronize, reopened]
     branches: ["main"]
     paths:
-      - 'sample-projects/**'
+      - 'sample-projects/dcm-full-demo-project/**'
 
   workflow_dispatch:
 
@@ -14,6 +14,11 @@ permissions:
   contents: read
   pull-requests: write
 
+# A new push to the pull request cancels the plan of the previous commit.
+concurrency:
+  group: dcm-plan-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 env:
   DCM_PROJECT_PATH: sample-projects/dcm-full-demo-project/
   SNOWFLAKE_USER: GITHUB_ACTIONS_SERVICE_USER
@@ -21,16 +26,16 @@ env:
 jobs:
   PLAN_PROD:
     runs-on: ubuntu-latest
-    environment: DCM_PROD_US
+    environment: PROD
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
-          persist-credentials: true
+          persist-credentials: false
 
       - uses: snowflakedb/snowflake-actions/dcm/plan@v3
         id: plan
         with:
-          target: DCM_PROD_US
+          target: PROD
           project-path: ${{ env.DCM_PROJECT_PATH }}
           snowflake-user: ${{ env.SNOWFLAKE_USER }}
           comment-on-pr: "true"

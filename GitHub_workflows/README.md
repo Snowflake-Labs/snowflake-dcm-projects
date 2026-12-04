@@ -18,7 +18,7 @@ Each workflow is composed from the reusable actions in [`snowflakedb/snowflake-a
 |---|---------|---------|----------|
 | 1 | **Test Connections** | Manual | Validates connectivity and role configuration for all manifest targets |
 | 2 | **Test PR to main** | PR to `main` | Runs `snow dcm plan` against PROD and optionally posts results as a PR comment |
-| 3 | **Deploy to PROD** | Push to `main` | Plan and deploy to PROD with optional drop detection and post-scripts |
+| 3 | **Deploy to PROD** | Push to `main` | Plan and deploy to PROD with drop detection |
 
 **Typical flow:** Run **Workflow 1** once to validate your setup. Then use the PR-based flow: open a PR (triggers **Workflow 2** for plan preview), merge to main (triggers **Workflow 3** for deployment).
 
@@ -33,20 +33,20 @@ manifest_version: 2
 type: DCM_PROJECT
 
 targets:
-  DCM_DEV:
+  DEV:
     account_identifier: YOUR_DEV_ACCOUNT     # e.g. MYORG-DEV_ACCOUNT
     project_name: MY_DB.MY_SCHEMA.MY_PROJECT_DEV
     project_owner: MY_DEV_DEPLOYER_ROLE
-    templating_config: DEV
+    templating_config: DEV_CONFIG
 
-  DCM_PROD_US:
+  PROD:
     account_identifier: YOUR_PROD_ACCOUNT    # e.g. MYORG-PROD_ACCOUNT
     project_name: MY_DB.MY_SCHEMA.MY_PROJECT_PROD
     project_owner: MY_PROD_DEPLOYER_ROLE
-    templating_config: PROD
+    templating_config: PROD_CONFIG
 ```
 
-The target names (`DCM_DEV`, `DCM_PROD_US`) must exactly match the GitHub environment names you create in the next step.
+The target names (`DEV`, `PROD`) must exactly match the GitHub environment names you create in the next step.
 
 ### 2. Create GitHub Environments
 
@@ -56,10 +56,10 @@ For the default configuration, create:
 
 | Environment | Maps to manifest target |
 |------------|------------------------|
-| `DCM_DEV` | `targets.DCM_DEV` |
-| `DCM_PROD_US` | `targets.DCM_PROD_US` |
+| `DEV` | `targets.DEV` |
+| `PROD` | `targets.PROD` |
 
-> **Tip:** You can add environment protection rules (e.g. required reviewers) on `DCM_PROD_US` to gate production deployments with manual approval.
+> **Tip:** You can add environment protection rules (e.g. required reviewers) on `PROD` to gate production deployments with manual approval.
 
 ### 3. Set Workflow Variables
 
@@ -83,7 +83,7 @@ With OIDC, GitHub's identity tokens authenticate directly with Snowflake. No pas
 
 To use OIDC:
 
-1. Create a Snowflake service user and configure a security integration that trusts GitHub's OIDC provider
+1. Create a Snowflake service user with a workload identity (`WORKLOAD_IDENTITY = (TYPE = OIDC ...)`) that trusts GitHub's OIDC issuer and names your repository and GitHub environment as the subject
 2. Grant your workflow `id-token: write` permission (already set in the sample workflows)
 3. Set `SNOWFLAKE_USER` in the workflow `env` block (step 3 above)
 
@@ -132,7 +132,7 @@ Go to **Settings > Actions > General > Workflow permissions** and ensure:
 
 ### 6. Configure Path Filters (if needed)
 
-Workflows 2 and 3 filter on file changes under `sample-projects/**`. Update the `paths` filter in each workflow file to match your project structure:
+Workflows 2 and 3 run only when files under the sample project `sample-projects/dcm-full-demo-project/**` change. Update the `paths` filter in each workflow file to match your project structure:
 
 ```yaml
 on:
@@ -162,7 +162,7 @@ The actions use a consistent pattern to authenticate with Snowflake. Understandi
 If your manifest uses different target names (e.g. `STAGING`, `PRODUCTION`), you need to:
 
 1. Create GitHub environments with matching names
-2. Update the hardcoded target references in Workflows 2 and 3 (search for `DCM_PROD_US`)
+2. Update the hardcoded target references in Workflows 2 and 3 (the `environment:` and `target:` values, currently `PROD`)
 
 Workflow 1 is fully dynamic — it reads all targets from the manifest automatically.
 
@@ -170,9 +170,9 @@ Workflow 1 is fully dynamic — it reads all targets from the manifest automatic
 
 To deploy to only one environment, use Workflow 3 as a starting point (it targets PROD only). Adjust the target name and environment as needed.
 
-### Post-hook scripts
+### Concurrent runs
 
-Workflow 3 executes SQL files from a `post-scripts-path` directory after each deployment using Jinja templating. Manifest templating variables are passed automatically. If you don't use post-scripts, those steps will simply report "No .sql files found."
+Workflow 3 deploys to `PROD` **one run at a time**. A running deploy is never cancelled, and a newer merge replaces a run that is still waiting for its turn. Workflow 2 cancels the plan of a pull request's previous commit when a new commit is pushed. Both use the GitHub Actions `concurrency` setting; the group names are in the workflow files.
 
 ### Data drop detection
 
