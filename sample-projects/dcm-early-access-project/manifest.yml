@@ -34,6 +34,15 @@ assets:
   sample_data_scripts:
     path: 'sample_data/**/*'
 
+#---------------------------------------------
+
+post_hooks:
+  always_run:
+    - insert_seed_data.sql
+    - call_iceberg_procedure.sql
+
+#---------------------------------------------
+
 templating:
   env_vars:
     - BUILD_NUMBER:
