@@ -6,6 +6,12 @@ type: DCM_PROJECT
 
 default_target: DCM_DEV
 
+# Materialized views are not DCM entities yet; this post-hook creates them
+# after every successful deploy.
+post_hooks:
+  always_run:
+    - materialized_views.sql
+
 targets:
   DCM_DEV:
     account_identifier: MYORG-MY_DEV_ACCOUNT        # update to your account names

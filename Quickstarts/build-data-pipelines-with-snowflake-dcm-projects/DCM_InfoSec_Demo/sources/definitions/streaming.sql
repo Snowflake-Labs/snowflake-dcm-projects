@@ -10,8 +10,8 @@
 -- must declare its primary key with RELY (see the Platform project's raw.sql)
 -- and the ON clause must match that key exactly.
 --
--- Two low-latency dynamic tables sit on top, with a 15 second target lag, so
--- the security views stay within seconds of the streams.
+-- Two insert-triggered materialized views sit on top. DCM does not manage them
+-- yet, so sources/post_hooks/materialized_views.sql creates them.
 
 DEFINE SCHEMA DCM_DEMO_2_INFOSEC{{env_suffix}}.SECURITY
     COMMENT = 'Streaming security events and the views built on them';
@@ -123,49 +123,3 @@ FROM (
         ON E.$1:c_id::NUMBER = C.C_ID
     WHERE E.$1:consent::BOOLEAN = TRUE
 );
-
--- #### Low-latency views
---
--- A 15 second target lag keeps both tables within seconds of the streams.
--- Each refresh runs on the InfoSec warehouse, so park them with
--- SCHEDULER = DISABLE when the demo is idle.
-
-DEFINE DYNAMIC TABLE DCM_DEMO_2_INFOSEC{{env_suffix}}.SECURITY.SUSPICIOUS_ACTIVITY
-    WAREHOUSE = DCM_DEMO_2_INFOSEC_WH{{env_suffix}}
-    TARGET_LAG = '15 seconds'
-    REFRESH_MODE = ADAPTIVE
-    COMMENT = 'High-severity access events, with when the customer last changed their contact details'
-AS
-WITH LAST_CONTACT_CHANGE AS (
-    SELECT C_ID, MAX(EVENT_TS) AS LAST_CONTACT_CHANGE_TS
-    FROM DCM_DEMO_2_INFOSEC{{env_suffix}}.SECURITY.CONTACT_CHANGES
-    GROUP BY C_ID
-)
-SELECT
-    E.EVENT_TS,
-    E.EVENT_TYPE,
-    E.CA_ID,
-    E.C_ID,
-    E.ACCOUNT_STATUS,
-    E.SRC_IP,
-    L.LAST_CONTACT_CHANGE_TS
-FROM DCM_DEMO_2_INFOSEC{{env_suffix}}.SECURITY.ACCESS_EVENTS E
-LEFT JOIN LAST_CONTACT_CHANGE L
-    ON L.C_ID = E.C_ID
-WHERE E.SEVERITY = 'HIGH';
-
-DEFINE DYNAMIC TABLE DCM_DEMO_2_INFOSEC{{env_suffix}}.SECURITY.ACCOUNT_RISK
-    WAREHOUSE = DCM_DEMO_2_INFOSEC_WH{{env_suffix}}
-    TARGET_LAG = '15 seconds'
-    REFRESH_MODE = ADAPTIVE
-    COMMENT = 'Per-account event counts by severity, refreshed every 15 seconds'
-AS
-SELECT
-    CA_ID,
-    C_ID,
-    COUNT_IF(SEVERITY = 'HIGH')   AS HIGH_EVENTS,
-    COUNT_IF(SEVERITY = 'MEDIUM') AS MEDIUM_EVENTS,
-    COUNT(*)                      AS ALL_EVENTS,
-    MAX(EVENT_TS)                 AS LAST_EVENT_TS
-FROM DCM_DEMO_2_INFOSEC{{env_suffix}}.SECURITY.ACCESS_EVENTS
-GROUP BY CA_ID, C_ID;
