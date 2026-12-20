@@ -1,0 +1,28 @@
+manifest_version: 2
+type: DCM_PROJECT
+default_target: DEV
+
+targets:
+  DEV:
+    project_name: DCM_ORDERS.DEV_PROJECTS.TPCH_ORDERS
+    project_owner: DCM_ORDERS_DEV
+    templating_config: DEV
+  PROD:
+    project_name: DCM_ORDERS.PROD_PROJECTS.TPCH_ORDERS
+    project_owner: DCM_ORDERS_DEPLOYER
+    templating_config: PROD
+
+templating:
+  defaults:
+    database: DCM_ORDERS
+    refresh_warehouse: DCM_ORDERS_WH
+    mart_target_lag: "1 hour"
+  configurations:
+    DEV:
+      staging_schema: DEV_STAGING
+      core_schema: DEV_CORE
+      mart_schema: DEV_MART
+    PROD:
+      staging_schema: PROD_STAGING
+      core_schema: PROD_CORE
+      mart_schema: PROD_MART

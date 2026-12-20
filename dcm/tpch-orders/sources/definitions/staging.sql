@@ -1,0 +1,27 @@
+DEFINE DYNAMIC TABLE {{ database }}.{{ staging_schema }}.STG_ORDERS
+    TARGET_LAG = DOWNSTREAM
+    WAREHOUSE = {{ refresh_warehouse }}
+    REFRESH_MODE = INCREMENTAL
+    INITIALIZE = ON_CREATE
+    COMMENT = 'One row per source order with typed business columns'
+AS
+SELECT
+    O_ORDERKEY AS ORDER_ID,
+    O_CUSTKEY AS CUSTOMER_ID,
+    CAST(O_ORDERDATE AS DATE) AS ORDER_DATE,
+    TRIM(O_ORDERSTATUS) AS ORDER_STATUS,
+    CAST(O_TOTALPRICE AS DECIMAL(12, 2)) AS ORDER_TOTAL
+FROM {{ database }}.RAW.TPCH_ORDERS;
+
+DEFINE DYNAMIC TABLE {{ database }}.{{ staging_schema }}.STG_CUSTOMERS
+    TARGET_LAG = DOWNSTREAM
+    WAREHOUSE = {{ refresh_warehouse }}
+    REFRESH_MODE = INCREMENTAL
+    INITIALIZE = ON_CREATE
+    COMMENT = 'One row per sampled customer with cleaned customer attributes'
+AS
+SELECT
+    C_CUSTKEY AS CUSTOMER_ID,
+    TRIM(C_NAME) AS CUSTOMER_NAME,
+    TRIM(C_MKTSEGMENT) AS MARKET_SEGMENT
+FROM {{ database }}.RAW.TPCH_CUSTOMERS;
